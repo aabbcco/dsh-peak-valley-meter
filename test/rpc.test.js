@@ -246,7 +246,7 @@ test('API exposes only status/cache/report routes and tools use the native insta
     }
     const envelope = await (await invoke('status', null)).json()
     assert.equal(envelope.type, 'server-response'); assert.equal(envelope.rpcId, 'test-123')
-    assert.equal(envelope.result.value.version, '0.3.1')
+    assert.equal(envelope.result.value.version, '0.4.1')
     assert.equal(envelope.result.value.configNamespace, host.namespace)
     const manage = tools.get('peak_valley_settings')
     const toolResult = await manage.execute({ action: 'update', patch: { peakLabel: '测试峰', position: 'input-left' }, expectedRevision: '0' }, { signal: new AbortController().signal })

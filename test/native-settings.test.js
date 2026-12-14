@@ -36,7 +36,8 @@ async function fixture(run, { realPlugin = false } = {}) {
       { id: 'meter-two', name: 'native-meter-fixture', config: { autoUpdate: false, peakLabel: '第二实例' } },
     ]
     await writeFile(join(bundle, 'cordis.patch.yml'), JSON.stringify([{ insert: rows }]))
-    const profileContext = { dir, home, name: 'native-test-profile', installAnchor, patchPath: join(dir, 'cordis.patch.yml'), overlays: [], telemetryDisabledEnv: undefined }
+    const profileContext = { name: 'native-test-profile', dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor,
+      cwd: dir, home, startedBundles: ['native-meter-fixture'], overlayPaths: [], telemetryDisabledEnv: undefined }
     const tools = []
     const start = async () => {
       tools.length = 0

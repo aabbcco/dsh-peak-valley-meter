@@ -8,7 +8,7 @@ let plugin;
 vm.runInNewContext(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'), {
   window: { __ModuleLoader__: { load(definition) {
     assert.equal(definition.id, 'dsh-peak-valley-meter');
-    plugin = definition.factory((name) => { assert.equal(name, 'react'); return { memo: (component) => component }; });
+    plugin = definition.factory((name) => { assert.equal(name, 'react'); return { memo: (component) => component, createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) }) }; });
   } } }
 });
 const logic = plugin.__test;
@@ -54,7 +54,9 @@ test('preview uses unsaved choices without mutating settings or requiring enable
   assert.equal(preview.text, '≈−0.0123 元');
   assert.equal(preview.color, '#ff66aa');
   assert.equal(preview.duration, 5500);
+  assert.equal(preview.rise, -58);
   assert.deepEqual(draft, before);
+  assert.equal(logic.usagePreviewSample({ ...draft, position: 'header' }, 'off-peak').rise, 54);
   assert.equal(logic.usagePreviewSample({ ...draft, usageFloatFollowPeriod: true, usageFloatUnit: 'tokens' }, 'peak').color, '#ff0000');
   assert.equal(logic.usagePreviewSample({ ...draft, usageFloatUnit: 'tokens' }, 'peak').text, '−1,234 tokens');
   assert.throws(() => logic.usagePreviewSample({ ...draft, usageFloatDuration: '' }, 'peak'), /invalidFloatDuration/);
@@ -94,6 +96,7 @@ test('usage floats anchor to their session, remain bounded and clear on exit', a
   const first = controller.getSnapshot().floaters;
   assert.equal(first.length, 1);
   assert.equal(first[0].x, 130); assert.equal(first[0].y, 196);
+  assert.equal(first[0].rise, -58);
   assert.equal(first[0].text, '−500 tokens');
   controller.receiveUsage('other', { items: [] });
   controller.receiveUsage('other', { items: [{ id: 'elsewhere', at: epoch, tokens: 600 }] });
@@ -117,11 +120,31 @@ test('usage floats expire even when animation-end is unavailable', async () => {
   controller.receiveUsage('s', { items: [] });
   controller.receiveUsage('s', { items: [{ id: 'a', at: epoch, tokens: 20 }] });
   assert.equal(controller.getSnapshot().floaters[0].rise, 54);
+  assert.equal(controller.getSnapshot().floaters[0].y, 58);
   env.advance(2700); env.fireDue();
   assert.equal(controller.getSnapshot().floaters.length, 1);
   assert.equal(controller.getSnapshot().floaters[0].duration, 3000);
   env.advance(700); env.fireDue();
   assert.equal(controller.getSnapshot().floaters.length, 0);
+  controller.dispose();
+});
+
+test('header-positioned usage floats drift downward below the badge', async () => {
+  const env = environment();
+  const cfg = { ...status().settings, position: 'header' };
+  const controller = logic.createController({ call: async () => ({ ok: true, value: status({ settings: cfg }) }) }, env);
+  controller.start(); await settle();
+  controller.attachUsageAnchor('s', { isConnected: true, getBoundingClientRect: () => ({ left: 1000, top: 200, bottom: 220, width: 120 }) });
+  controller.receiveUsage('s', { items: [] });
+  controller.receiveUsage('s', { items: [{ id: 'a', at: epoch, tokens: 42 }] });
+  const [floater] = controller.getSnapshot().floaters;
+  assert.equal(floater.y, 228);
+  assert.equal(floater.rise, 54);
+  const [node] = logic.UsageFloatLayer({ items: [floater], controller: { dismissFloat() {} } });
+  assert.equal(node.props.style.top, 228);
+  assert.equal(node.props.style['--pvp-rise'], '54px');
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(source, /translate3d\(-50%,var\(--pvp-rise,-58px\),0\)/);
   controller.dispose();
 });
 

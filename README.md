@@ -1,6 +1,13 @@
 # 峰谷时计 · Peak & Valley Meter
 
-插件包名：`dsh-peak-valley-meter`（原 `dsh-peak-valley-price`）。本版面向 DeepSeek Harness `0.2.1-rc.3`，用户设置统一使用原生 Config 与当前 profile 的配置覆盖层；官方价格缓存和提醒去重键沿用原命名空间。
+插件包名：`dsh-peak-valley-meter`（原 `dsh-peak-valley-price`）。本版面向 DeepSeek Harness `0.3.0-rc.2`，用户设置统一使用原生 Config 与当前 profile 的配置覆盖层；官方价格缓存和提醒去重键沿用原命名空间。
+
+## 兼容性
+
+- `engines.dsh` 为 `^0.3.0-rc.2`，不再支持 DSH 0.2.x。
+- 客户端运行在 DSH 0.3.0-rc.2 的 React 19 模块表上，`react` peer 声明为 `^19.3.1`。
+- Node.js 要求 `^24.22.3 || >=26.13.1`，与 DSH 0.3.0-rc.2 的运行时要求一致。
+- 详情弹层与提醒浮层声明 `data-window-drag-exclude`，以兼容 macOS Desktop 的窗口拖拽区域规则。
 
 **配置重构说明：本版不迁移、读取或写入旧独立 JSON 设置。** 首次使用时采用原生 profile 已配置的值或 Schema 默认值，需要时请在设置页重新配置。旧文件留在磁盘上，不会自动删除或重新导入。
 
@@ -16,7 +23,7 @@ DeepSeek Harness 的轻量峰谷显示插件。保留可自定义的峰谷名称
 
 ## 调用消耗飘字
 
-默认开启，在当前会话每次模型调用结束并上报有效用量后，从“梁文峰 / 梁文谷”文字处飘出 `−1,234 tokens`，默认约 3 秒向上飘约 58px，同时缓慢放大至约 1.6 倍并淡出消失，可将“动画时长”调至 1–8 秒，数值越大动画越慢。可独立选择“飘字颜色”（选择后自动取消跟随峰谷颜色），也可勾选“跟随峰谷颜色”；这些设置不会改变峰谷标签本身的颜色。插件设置中的“调用消耗飘字”可以关闭，或切换为 `≈−0.0123 元` 的人民币参考估算。顶部位置空间不足时显示在标签下方；系统开启“减少动态效果”时仅淡入淡出。
+默认开启，在当前会话每次模型调用结束并上报有效用量后，从“梁文峰 / 梁文谷”文字处飘出 `−1,234 tokens`，默认约 3 秒飘出约 58px，同时缓慢放大至约 1.6 倍并淡出消失，可将“动画时长”调至 1–8 秒，数值越大动画越慢。顶部栏位置从标签下方开始向下飘落约 54px（不会向上飘出屏幕），其余位置从标签上方开始向上飘起约 58px；靠近顶部的锚点同样向下。可独立选择“飘字颜色”（选择后自动取消跟随峰谷颜色），也可勾选“跟随峰谷颜色”；这些设置不会改变峰谷标签本身的颜色。插件设置中的“调用消耗飘字”可以关闭，或切换为 `≈−0.0123 元` 的人民币参考估算，预览会随所选位置展示对应的飘动方向。系统开启“减少动态效果”时仅淡入淡出。
 
 - 在“调用消耗飘字”设置中点击“预览特效”，可在预览区域重复播放上飘、放大与淡出效果。使用当前未保存的颜色、时长、单位和跟随颜色选项；示例数字不触发模型调用，也不写入真实用量或保存配置。关闭飘字时仍可预览。
 - 使用宿主的 `peakValleyUsage` 会话投影实时接收最终用量，不新增日志轮询；当前会话与其他会话隔离。
@@ -84,7 +91,7 @@ pnpm test
 
 ## 构建与打包
 
-环境：Node.js 22.19+，需要 `npm` 用于本地打包；依赖安装后构建不访问网络。
+环境：Node.js `^24.22.3 || >=26.13.1`，需要 `npm` 用于本地打包；依赖安装后构建不访问网络。
 
 ```bash
 npm run check  # 校验 JS 语法、包声明、插件挂载、客户端模块、图标与双语资源
@@ -114,7 +121,7 @@ npm run build  # 自动执行校验与全部测试，然后生成发行目录、
 1. **构建**：检出 Release tag，要求 tag 严格等于 `v<package.json.version>`，校验插件元数据版本；使用 Node.js 24、pnpm 11.24.0 和冻结锁文件安装依赖，禁止安装生命周期脚本；运行完整测试、构建并校验安装包。
 2. **发布**：检出构建时记录的同一提交，下载同一次运行的产物并再次核对 SHA-256；上传 `.tgz`、`SHA256SUMS.txt` 和 `build-info.json` 到该 Release；通过 npm OIDC 发布**同一个 `.tgz`**，附带 provenance。发布作业不会重新打包。
 
-正式版本发布到 npm `latest`。形如 `0.3.2-rc.1` 的预发布版本必须在 GitHub Release 勾选 prerelease，并发布到 `next`；版本形式与 Release 类型不一致时停止。测试、版本检查或校验和检查失败均不会发布。
+正式版本发布到 npm `latest`。形如 `0.4.2-rc.1` 的预发布版本必须在 GitHub Release 勾选 prerelease，并发布到 `next`；版本形式与 Release 类型不一致时停止。测试、版本检查或校验和检查失败均不会发布。
 
 ### 一次性配置 Trusted Publisher
 
@@ -133,9 +140,9 @@ npm run build  # 自动执行校验与全部测试，然后生成发行目录、
 
 ### 发布步骤与失败重试
 
-1. 同步包版本、插件元数据、Host/Client 版本标识及相关测试。本次版本为 `0.3.1`。
+1. 同步包版本、插件元数据、Host/Client 版本标识及相关测试。本次版本为 `0.4.1`。
 2. 将代码、工作流、构建脚本和锁文件提交并推送到 GitHub；Release tag 必须包含这些文件。
-3. 在 GitHub 创建 tag `v0.3.1` 对应的 Release，点击 **Publish release**。
+3. 在 GitHub 创建 tag `v0.4.1` 对应的 Release，点击 **Publish release**。
 4. 在 Actions 查看 `Release` 工作流，成功后检查 Release 的三个附件及 npm 包版本。
 
 若 npm OIDC 配置失败，已经上传的 Release 附件会保留；完成 Trusted Publisher 设置后可在同一次运行中 **Re-run failed jobs**。重复运行会更新同名 Release 附件；如果 npm 上已存在该版本，只有远端包的 SHA-512 与本次安装包完全相同时才跳过 npm 发布，不会覆盖既有版本。网络或 registry 错误不会被当作“版本不存在”。
@@ -144,7 +151,7 @@ GitHub Release 本身在点击发布时已经公开，因此构建失败不会�
 
 ## 本地手动发布到 npm
 
-包名为 `dsh-peak-valley-meter`，当前版本为 `0.3.1`，发布目标固定为公共 npm registry。以下仅用于维护者本地发布，自动发布使用上面的 OIDC 工作流。
+包名为 `dsh-peak-valley-meter`，当前版本为 `0.4.1`，发布目标固定为公共 npm registry。以下仅用于维护者本地发布，自动发布使用上面的 OIDC 工作流。
 
 ```bash
 npm run publish:dry-run  # 重新构建、测试并预演发布，不上传
@@ -157,7 +164,7 @@ npm run release          # 重新构建、核对 SHA-256、确认登录身份并
 也可手动发布构建后的包：
 
 ```bash
-npm publish ./dist/dsh-peak-valley-meter-0.3.1.tgz --access public --registry=https://registry.npmjs.org/
+npm publish ./dist/dsh-peak-valley-meter-0.4.1.tgz --access public --registry=https://registry.npmjs.org/
 ```
 
 从源码目录直接运行 `npm publish` 时，`prepublishOnly` 会先运行资源校验和全部测试。安装包本身没有开发或安装生命周期脚本，安装时不会自动构建。
